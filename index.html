@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#14213d">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <title>Aviso de meia hora</title>
+    <link rel="manifest" href="manifest.webmanifest">
+    <link rel="icon" href="icone.svg" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="icone-192.png">
+    <link rel="stylesheet" href="estilo.css">
+    <script type="module" src="app.js"></script>
+</head>
+<body>
+    <main class="cartao">
+        <p class="rotulo">Agora</p>
+        <time id="relogio" class="relogio">--:--</time>
+        <p id="proximo" class="proximo">Próximo aviso às --:--</p>
+
+        <button id="alternar" class="botao principal" type="button">Ativar avisos</button>
+        <button id="testar" class="botao" type="button">Testar aviso</button>
+
+        <p id="estado" class="estado" role="status"></p>
+
+        <section class="ajustes">
+            <label class="ajuste">
+                <span>Volume</span>
+                <input id="volume" type="range" min="0" max="1" step="0.05" value="0.6">
+            </label>
+            <label class="ajuste caixa">
+                <input id="telaAcesa" type="checkbox">
+                <span>Manter a tela acesa</span>
+            </label>
+        </section>
+
+        <p class="dica">
+            Avisos às horas cheias e às meias horas. Deixe esta página aberta;
+            no computador ela pode ficar minimizada.
+        </p>
+    </main>
+</body>
+</html>

@@ -1,0 +1,148 @@
+:root {
+    color-scheme: light dark;
+    --fundo: #eef1f7;
+    --cartao: #ffffff;
+    --texto: #14213d;
+    --suave: #5b6478;
+    --destaque: #1f4fbf;
+    --destaque-texto: #ffffff;
+    --borda: #d6dbe6;
+    --ativo: #1d7a46;
+}
+
+@media (prefers-color-scheme: dark) {
+    :root {
+        --fundo: #0d1424;
+        --cartao: #16203a;
+        --texto: #e8ecf5;
+        --suave: #9aa4bb;
+        --destaque: #6f9bff;
+        --destaque-texto: #0d1424;
+        --borda: #2a3657;
+        --ativo: #5fd394;
+    }
+}
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    min-height: 100vh;
+    min-height: 100dvh;
+    display: grid;
+    place-items: center;
+    padding: 24px 16px;
+    background: var(--fundo);
+    color: var(--texto);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+.cartao {
+    width: min(420px, 100%);
+    padding: 32px 24px;
+    border-radius: 20px;
+    background: var(--cartao);
+    box-shadow: 0 8px 30px rgba(0, 0, 0, 0.08);
+    text-align: center;
+}
+
+.rotulo {
+    margin: 0;
+    color: var(--suave);
+    font-size: 0.85rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+.relogio {
+    display: block;
+    margin: 4px 0 8px;
+    font-size: clamp(3.5rem, 18vw, 5.5rem);
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
+}
+
+.relogio.tocando {
+    animation: pulso 0.6s ease-in-out 4;
+}
+
+@keyframes pulso {
+    50% {
+        color: var(--destaque);
+        transform: scale(1.04);
+    }
+}
+
+.proximo {
+    margin: 0 0 24px;
+    color: var(--suave);
+}
+
+.botao {
+    display: block;
+    width: 100%;
+    margin-top: 10px;
+    padding: 14px 16px;
+    border: 1px solid var(--borda);
+    border-radius: 12px;
+    background: transparent;
+    color: var(--texto);
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.botao.principal {
+    border-color: var(--destaque);
+    background: var(--destaque);
+    color: var(--destaque-texto);
+}
+
+.botao.principal.ligado {
+    border-color: var(--ativo);
+    background: transparent;
+    color: var(--ativo);
+}
+
+.estado {
+    min-height: 1.4em;
+    margin: 16px 0 0;
+    color: var(--suave);
+    font-size: 0.9rem;
+}
+
+.ajustes {
+    display: grid;
+    gap: 12px;
+    margin-top: 20px;
+    padding-top: 20px;
+    border-top: 1px solid var(--borda);
+    text-align: left;
+}
+
+.ajuste {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.ajuste input[type="range"] {
+    flex: 1;
+    accent-color: var(--destaque);
+}
+
+.ajuste.caixa input {
+    width: 18px;
+    height: 18px;
+    accent-color: var(--destaque);
+}
+
+.dica {
+    margin: 20px 0 0;
+    color: var(--suave);
+    font-size: 0.8rem;
+    line-height: 1.5;
+}

@@ -1,0 +1,216 @@
+import { descreverMarco, marcoAtual, proximoMarco } from './horario.js';
+import { prepararSom, somLiberado, tocarSino } from './som.js';
+
+const CHAVE_ATIVO = 'aviso-meia-hora:ativo';
+const CHAVE_VOLUME = 'aviso-meia-hora:volume';
+const CHAVE_TELA = 'aviso-meia-hora:tela-acesa';
+
+const elementos = {
+    relogio: document.getElementById('relogio'),
+    proximo: document.getElementById('proximo'),
+    alternar: document.getElementById('alternar'),
+    testar: document.getElementById('testar'),
+    estado: document.getElementById('estado'),
+    volume: document.getElementById('volume'),
+    telaAcesa: document.getElementById('telaAcesa'),
+};
+
+const trabalhador = new Worker('relogio-worker.js', { type: 'module' });
+
+let ativo = false;
+let registro = null;
+let travaDaTela = null;
+
+function mostrarEstado(texto) {
+    elementos.estado.textContent = texto;
+}
+
+function atualizarRelogio() {
+    const agora = Date.now();
+    elementos.relogio.textContent = textoDaHora(agora);
+    elementos.proximo.textContent = ativo
+        ? `Próximo aviso às ${descreverMarco(proximoMarco(agora)).texto}`
+        : 'Avisos desligados';
+}
+
+function textoDaHora(instante) {
+    const data = new Date(instante);
+    const hora = String(data.getHours()).padStart(2, '0');
+    const minuto = String(data.getMinutes()).padStart(2, '0');
+    return `${hora}:${minuto}`;
+}
+
+function atualizarBotao() {
+    elementos.alternar.textContent = ativo ? 'Avisos ligados · desligar' : 'Ativar avisos';
+    elementos.alternar.classList.toggle('ligado', ativo);
+    atualizarRelogio();
+}
+
+async function registrarServiceWorker() {
+    if (!('serviceWorker' in navigator)) {
+        return null;
+    }
+    try {
+        await navigator.serviceWorker.register('sw.js');
+        return await navigator.serviceWorker.ready;
+    } catch {
+        return null;
+    }
+}
+
+async function notificar(marco) {
+    const { texto, cheia } = descreverMarco(marco);
+    tocarSino(cheia, Number(elementos.volume.value));
+    elementos.relogio.classList.remove('tocando');
+    void elementos.relogio.offsetWidth;
+    elementos.relogio.classList.add('tocando');
+
+    if (!('Notification' in window) || Notification.permission !== 'granted') {
+        return;
+    }
+    const opcoes = {
+        body: cheia ? 'Hora cheia' : 'Meia hora',
+        icon: 'icone-192.png',
+        badge: 'icone-192.png',
+        tag: 'aviso-meia-hora',
+        renotify: true,
+        silent: false,
+        timestamp: marco,
+    };
+    try {
+        if (registro) {
+            await registro.showNotification(texto, { ...opcoes, vibrate: [200, 100, 200] });
+        } else {
+            new Notification(texto, opcoes);
+        }
+    } catch (erro) {
+        mostrarEstado(`Não consegui mostrar a notificação: ${erro.message}`);
+    }
+}
+
+async function ligar() {
+    // O som precisa ser liberado ainda dentro do toque, antes de qualquer await.
+    const somPronto = prepararSom();
+
+    if (!('Notification' in window)) {
+        mostrarEstado('Este navegador não mostra notificações. Só o som vai tocar.');
+    } else if (Notification.permission === 'default') {
+        await Notification.requestPermission();
+    }
+
+    if ('Notification' in window && Notification.permission === 'denied') {
+        mostrarEstado('As notificações estão bloqueadas. Libere-as nas permissões do site.');
+        return;
+    }
+
+    await somPronto;
+    ativo = true;
+    localStorage.setItem(CHAVE_ATIVO, '1');
+    trabalhador.postMessage('iniciar');
+    mostrarEstado('Pronto. O próximo aviso toca no horário marcado.');
+    atualizarBotao();
+}
+
+function desligar() {
+    ativo = false;
+    localStorage.setItem(CHAVE_ATIVO, '0');
+    trabalhador.postMessage('parar');
+    mostrarEstado('Avisos desligados.');
+    atualizarBotao();
+}
+
+async function aplicarTelaAcesa() {
+    const querTela = elementos.telaAcesa.checked;
+    localStorage.setItem(CHAVE_TELA, querTela ? '1' : '0');
+
+    if (!querTela) {
+        await travaDaTela?.release();
+        travaDaTela = null;
+        return;
+    }
+    if (!('wakeLock' in navigator)) {
+        mostrarEstado('Este navegador não consegue manter a tela acesa.');
+        return;
+    }
+    if (document.visibilityState !== 'visible' || travaDaTela) {
+        return;
+    }
+    try {
+        travaDaTela = await navigator.wakeLock.request('screen');
+        travaDaTela.addEventListener('release', () => {
+            travaDaTela = null;
+        });
+    } catch (erro) {
+        mostrarEstado(`Não consegui manter a tela acesa: ${erro.message}`);
+    }
+}
+
+function liberarSomNoProximoToque() {
+    const liberar = () => {
+        prepararSom().then((pronto) => {
+            if (pronto) {
+                mostrarEstado('Som liberado. Avisos ligados.');
+            }
+        });
+    };
+    document.addEventListener('pointerdown', liberar, { once: true });
+    document.addEventListener('keydown', liberar, { once: true });
+}
+
+async function iniciar() {
+    trabalhador.addEventListener('message', (evento) => {
+        if (evento.data?.tipo === 'aviso' && ativo) {
+            notificar(evento.data.marco);
+        }
+    });
+
+    elementos.alternar.addEventListener('click', () => {
+        if (ativo) {
+            desligar();
+        } else {
+            ligar();
+        }
+    });
+
+    elementos.testar.addEventListener('click', async () => {
+        await prepararSom();
+        notificar(marcoAtual(Date.now()));
+    });
+
+    elementos.volume.value = localStorage.getItem(CHAVE_VOLUME) ?? elementos.volume.value;
+    elementos.volume.addEventListener('change', () => {
+        localStorage.setItem(CHAVE_VOLUME, elementos.volume.value);
+        prepararSom().then(() => tocarSino(false, Number(elementos.volume.value)));
+    });
+
+    elementos.telaAcesa.checked = localStorage.getItem(CHAVE_TELA) === '1';
+    elementos.telaAcesa.addEventListener('change', aplicarTelaAcesa);
+    document.addEventListener('visibilitychange', () => {
+        if (elementos.telaAcesa.checked) {
+            aplicarTelaAcesa();
+        }
+    });
+
+    atualizarRelogio();
+    setInterval(atualizarRelogio, 1000);
+
+    registro = await registrarServiceWorker();
+
+    // Retoma sozinho se os avisos estavam ligados na última visita.
+    const permitido = !('Notification' in window) || Notification.permission === 'granted';
+    if (localStorage.getItem(CHAVE_ATIVO) === '1' && permitido) {
+        ativo = true;
+        trabalhador.postMessage('iniciar');
+        prepararSom();
+        if (!somLiberado()) {
+            mostrarEstado('Avisos ligados. Toque na página uma vez para liberar o som.');
+            liberarSomNoProximoToque();
+        }
+    }
+    if (elementos.telaAcesa.checked) {
+        aplicarTelaAcesa();
+    }
+    atualizarBotao();
+}
+
+iniciar();
