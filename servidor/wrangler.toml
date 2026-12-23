@@ -1,0 +1,18 @@
+name = "aviso-meia-hora"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+
+# Às :00 e às :30 (o minuto é o mesmo em UTC e no horário de Brasília).
+[triggers]
+crons = ["0,30 * * * *"]
+
+[[kv_namespaces]]
+binding = "INSCRICOES"
+id = "PREENCHER_DEPOIS_DE_CRIAR"
+
+[vars]
+VAPID_PUBLICA = "BBcuGwahWnrkvIOOaiboth1nJ7D05UGu-f-hipvidA8Ul2Je7B_CvmosLypZfDF7dwaRsz-f3Rcpr6P9B5MqH24"
+VAPID_ASSUNTO = "https://vinicius-sanguin.github.io/aviso-meia-hora/"
+
+# A chave privada fica só na Cloudflare, como segredo:
+#   npx wrangler secret put VAPID_PRIVADA

@@ -1,6 +1,7 @@
 import { descreverMarco, marcoAtual, proximoMarco } from './horario.js';
 import { prepararSom, somLiberado, tocarAviso } from './som.js';
 import { VERSAO, aplicarAtualizacao, versaoPublicada } from './atualizacao.js';
+import { cancelarPush, inscreverPush, pushDisponivel, testarPush } from './push.js';
 
 const CHAVE_ATIVO = 'aviso-meia-hora:ativo';
 // Chave nova: quem já tinha o volume antigo (0,6) passa a começar no máximo.
@@ -25,6 +26,7 @@ const elementos = {
 const trabalhador = new Worker('relogio-worker.js', { type: 'module' });
 
 let ativo = false;
+let pushAtivo = false;
 let registro = null;
 let travaDaTela = null;
 
@@ -84,14 +86,34 @@ function tocarSomEscolhido(cheia) {
     tocarAviso(cheia, Number(elementos.volume.value), elementos.som.value);
 }
 
-async function notificar(marco) {
-    const { texto, cheia } = descreverMarco(marco);
-    tocarSomEscolhido(cheia);
+// Inscreve o aparelho no servidor. Sem push, os avisos dependem da página aberta.
+async function ligarPush() {
+    if (!pushDisponivel(registro)) {
+        pushAtivo = false;
+        return;
+    }
+    try {
+        await inscreverPush(registro);
+        pushAtivo = true;
+    } catch (erro) {
+        pushAtivo = false;
+        mostrarEstado(`Aviso com o app fechado indisponível: ${erro.message}`);
+    }
+}
+
+function animarRelogio() {
     elementos.relogio.classList.remove('tocando');
     void elementos.relogio.offsetWidth;
     elementos.relogio.classList.add('tocando');
+}
 
-    if (!('Notification' in window) || Notification.permission !== 'granted') {
+async function notificar(marco) {
+    const { texto, cheia } = descreverMarco(marco);
+    tocarSomEscolhido(cheia);
+    animarRelogio();
+
+    // Com push ligado, a notificação vem do servidor; aqui só toca o som.
+    if (pushAtivo || !('Notification' in window) || Notification.permission !== 'granted') {
         return;
     }
     const opcoes = {
@@ -133,14 +155,24 @@ async function ligar() {
     ativo = true;
     localStorage.setItem(CHAVE_ATIVO, '1');
     trabalhador.postMessage('iniciar');
-    mostrarEstado('Pronto. O próximo aviso toca no horário marcado.');
     atualizarBotao();
+
+    await ligarPush();
+    if (pushAtivo) {
+        mostrarEstado('Pronto. Os avisos chegam mesmo com o app fechado.');
+    } else if (!pushDisponivel(registro)) {
+        mostrarEstado('Pronto. Os avisos tocam enquanto esta página estiver aberta.');
+    }
 }
 
 function desligar() {
     ativo = false;
     localStorage.setItem(CHAVE_ATIVO, '0');
     trabalhador.postMessage('parar');
+    if (pushDisponivel(registro)) {
+        cancelarPush(registro).catch(() => {});
+    }
+    pushAtivo = false;
     mostrarEstado('Avisos desligados.');
     atualizarBotao();
 }
@@ -200,7 +232,19 @@ async function iniciar() {
 
     elementos.testar.addEventListener('click', async () => {
         await prepararSom();
-        notificar(marcoAtual(Date.now()));
+        if (!pushAtivo) {
+            notificar(marcoAtual(Date.now()));
+            return;
+        }
+        tocarSomEscolhido(false);
+        animarRelogio();
+        mostrarEstado('Pedindo ao servidor um aviso de teste…');
+        try {
+            await testarPush(registro);
+            mostrarEstado('Teste enviado pelo servidor. A notificação deve chegar em segundos.');
+        } catch (erro) {
+            mostrarEstado(`O servidor não conseguiu enviar o teste: ${erro.message}`);
+        }
     });
 
     elementos.volume.value = localStorage.getItem(CHAVE_VOLUME) ?? elementos.volume.value;
@@ -246,6 +290,7 @@ async function iniciar() {
     if (localStorage.getItem(CHAVE_ATIVO) === '1' && permitido) {
         ativo = true;
         trabalhador.postMessage('iniciar');
+        ligarPush();
         prepararSom();
         if (!somLiberado()) {
             mostrarEstado('Avisos ligados. Toque na página uma vez para liberar o som.');
