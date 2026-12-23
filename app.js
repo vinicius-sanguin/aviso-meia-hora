@@ -1,8 +1,10 @@
 import { descreverMarco, marcoAtual, proximoMarco } from './horario.js';
-import { prepararSom, somLiberado, tocarSino } from './som.js';
+import { prepararSom, somLiberado, tocarAviso } from './som.js';
 
 const CHAVE_ATIVO = 'aviso-meia-hora:ativo';
-const CHAVE_VOLUME = 'aviso-meia-hora:volume';
+// Chave nova: quem já tinha o volume antigo (0,6) passa a começar no máximo.
+const CHAVE_VOLUME = 'aviso-meia-hora:volume-forte';
+const CHAVE_SOM = 'aviso-meia-hora:som';
 const CHAVE_TELA = 'aviso-meia-hora:tela-acesa';
 
 const elementos = {
@@ -12,6 +14,7 @@ const elementos = {
     testar: document.getElementById('testar'),
     estado: document.getElementById('estado'),
     volume: document.getElementById('volume'),
+    som: document.getElementById('som'),
     telaAcesa: document.getElementById('telaAcesa'),
 };
 
@@ -58,9 +61,13 @@ async function registrarServiceWorker() {
     }
 }
 
+function tocarSomEscolhido(cheia) {
+    tocarAviso(cheia, Number(elementos.volume.value), elementos.som.value);
+}
+
 async function notificar(marco) {
     const { texto, cheia } = descreverMarco(marco);
-    tocarSino(cheia, Number(elementos.volume.value));
+    tocarSomEscolhido(cheia);
     elementos.relogio.classList.remove('tocando');
     void elementos.relogio.offsetWidth;
     elementos.relogio.classList.add('tocando');
@@ -180,7 +187,13 @@ async function iniciar() {
     elementos.volume.value = localStorage.getItem(CHAVE_VOLUME) ?? elementos.volume.value;
     elementos.volume.addEventListener('change', () => {
         localStorage.setItem(CHAVE_VOLUME, elementos.volume.value);
-        prepararSom().then(() => tocarSino(false, Number(elementos.volume.value)));
+        prepararSom().then(() => tocarSomEscolhido(false));
+    });
+
+    elementos.som.value = localStorage.getItem(CHAVE_SOM) ?? elementos.som.value;
+    elementos.som.addEventListener('change', () => {
+        localStorage.setItem(CHAVE_SOM, elementos.som.value);
+        prepararSom().then(() => tocarSomEscolhido(false));
     });
 
     elementos.telaAcesa.checked = localStorage.getItem(CHAVE_TELA) === '1';

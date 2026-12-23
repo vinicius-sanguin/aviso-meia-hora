@@ -1,7 +1,7 @@
 // Service worker: guarda a página para abrir sem internet e
 // traz a janela para a frente quando a notificação é tocada.
 
-const VERSAO = 'aviso-meia-hora-v1';
+const VERSAO = 'aviso-meia-hora-v2';
 const ARQUIVOS = [
     './',
     './index.html',

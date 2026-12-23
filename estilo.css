@@ -134,6 +134,16 @@ body {
     accent-color: var(--destaque);
 }
 
+.ajuste select {
+    flex: 1;
+    padding: 8px 10px;
+    border: 1px solid var(--borda);
+    border-radius: 10px;
+    background: var(--cartao);
+    color: var(--texto);
+    font: inherit;
+}
+
 .ajuste.caixa input {
     width: 18px;
     height: 18px;
