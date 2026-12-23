@@ -1,5 +1,6 @@
 import { descreverMarco, marcoAtual, proximoMarco } from './horario.js';
 import { prepararSom, somLiberado, tocarAviso } from './som.js';
+import { VERSAO, aplicarAtualizacao, versaoPublicada } from './atualizacao.js';
 
 const CHAVE_ATIVO = 'aviso-meia-hora:ativo';
 // Chave nova: quem já tinha o volume antigo (0,6) passa a começar no máximo.
@@ -16,6 +17,9 @@ const elementos = {
     volume: document.getElementById('volume'),
     som: document.getElementById('som'),
     telaAcesa: document.getElementById('telaAcesa'),
+    novaVersao: document.getElementById('novaVersao'),
+    atualizar: document.getElementById('atualizar'),
+    versao: document.getElementById('versao'),
 };
 
 const trabalhador = new Worker('relogio-worker.js', { type: 'module' });
@@ -54,10 +58,25 @@ async function registrarServiceWorker() {
         return null;
     }
     try {
-        await navigator.serviceWorker.register('sw.js');
+        await navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' });
         return await navigator.serviceWorker.ready;
     } catch {
         return null;
+    }
+}
+
+async function verificarAtualizacao(avisarSemNovidade = false) {
+    try {
+        const publicada = await versaoPublicada();
+        const temNova = publicada !== VERSAO;
+        elementos.novaVersao.hidden = !temNova;
+        if (!temNova && avisarSemNovidade) {
+            mostrarEstado(`Você já está na versão mais nova (${VERSAO}).`);
+        }
+    } catch {
+        if (avisarSemNovidade) {
+            mostrarEstado('Sem internet para verificar atualização.');
+        }
     }
 }
 
@@ -199,15 +218,28 @@ async function iniciar() {
     elementos.telaAcesa.checked = localStorage.getItem(CHAVE_TELA) === '1';
     elementos.telaAcesa.addEventListener('change', aplicarTelaAcesa);
     document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState !== 'visible') {
+            return;
+        }
         if (elementos.telaAcesa.checked) {
             aplicarTelaAcesa();
         }
+        verificarAtualizacao();
+    });
+
+    elementos.versao.textContent = `Versão ${VERSAO} · verificar atualização`;
+    elementos.versao.addEventListener('click', () => verificarAtualizacao(true));
+    elementos.atualizar.addEventListener('click', () => {
+        elementos.atualizar.disabled = true;
+        elementos.atualizar.textContent = 'Atualizando…';
+        aplicarAtualizacao();
     });
 
     atualizarRelogio();
     setInterval(atualizarRelogio, 1000);
 
     registro = await registrarServiceWorker();
+    verificarAtualizacao();
 
     // Retoma sozinho se os avisos estavam ligados na última visita.
     const permitido = !('Notification' in window) || Notification.permission === 'granted';

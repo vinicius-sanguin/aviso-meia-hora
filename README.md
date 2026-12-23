@@ -27,6 +27,17 @@ publicado só no GitHub Pages, que não tem servidor para mandar notificações.
   liberar notificações (iOS 16.4 ou mais novo). Mesmo assim, avisa só com o
   app aberto na tela.
 
+## Atualizações
+
+O app confere sozinho se há versão nova sempre que é aberto ou volta para a
+frente. Quando há, aparece no topo a faixa **Há uma versão nova do app** com o
+botão **Atualizar agora**. Um toque basta, sem reinstalar. O link
+**Versão · verificar atualização**, no rodapé, faz a conferência na hora.
+
+Ao publicar uma mudança, aumente o mesmo número em três lugares:
+`VERSAO` em `atualizacao.js`, `versao.json` e o nome do cache em `sw.js`.
+O teste `testes/versao.test.js` falha se eles ficarem diferentes.
+
 ## Publicar no GitHub Pages
 
 ```powershell

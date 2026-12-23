@@ -1,7 +1,7 @@
 // Service worker: guarda a página para abrir sem internet e
 // traz a janela para a frente quando a notificação é tocada.
 
-const VERSAO = 'aviso-meia-hora-v2';
+const VERSAO = 'aviso-meia-hora-v3';
 const ARQUIVOS = [
     './',
     './index.html',
@@ -10,6 +10,7 @@ const ARQUIVOS = [
     './horario.js',
     './som.js',
     './relogio-worker.js',
+    './atualizacao.js',
     './manifest.webmanifest',
     './icone.svg',
     './icone-192.png',
@@ -35,15 +36,23 @@ self.addEventListener('activate', (evento) => {
 });
 
 // Rede primeiro, para receber atualizações; cache quando estiver sem internet.
+// "no-cache" faz o navegador confirmar com o servidor em vez de usar a cópia
+// de até 10 minutos que o GitHub Pages permite guardar.
 self.addEventListener('fetch', (evento) => {
-    if (evento.request.method !== 'GET') {
+    const url = new URL(evento.request.url);
+    if (evento.request.method !== 'GET' || url.origin !== self.location.origin) {
+        return;
+    }
+    if (url.pathname.endsWith('/versao.json')) {
         return;
     }
     evento.respondWith(
-        fetch(evento.request)
+        fetch(evento.request.url, { cache: 'no-cache' })
             .then((resposta) => {
-                const copia = resposta.clone();
-                caches.open(VERSAO).then((cache) => cache.put(evento.request, copia));
+                if (resposta.ok) {
+                    const copia = resposta.clone();
+                    caches.open(VERSAO).then((cache) => cache.put(evento.request, copia));
+                }
                 return resposta;
             })
             .catch(() => caches.match(evento.request)),

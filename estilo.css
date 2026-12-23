@@ -150,6 +150,34 @@ body {
     accent-color: var(--destaque);
 }
 
+.nova-versao {
+    margin: -8px -8px 20px;
+    padding: 14px;
+    border: 1px solid var(--destaque);
+    border-radius: 14px;
+    font-size: 0.95rem;
+}
+
+.nova-versao[hidden] {
+    display: none;
+}
+
+.nova-versao .botao {
+    margin-top: 10px;
+}
+
+.link-versao {
+    margin-top: 14px;
+    padding: 6px;
+    border: 0;
+    background: none;
+    color: var(--suave);
+    font: inherit;
+    font-size: 0.8rem;
+    text-decoration: underline;
+    cursor: pointer;
+}
+
 .dica {
     margin: 20px 0 0;
     color: var(--suave);
