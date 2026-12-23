@@ -27,6 +27,19 @@ publicado só no GitHub Pages, que não tem servidor para mandar notificações.
   liberar notificações (iOS 16.4 ou mais novo). Mesmo assim, avisa só com o
   app aberto na tela.
 
+## Avisos com o app fechado (push)
+
+O iPhone congela o webapp fora da tela. Por isso um servidor na Cloudflare
+(`servidor/`) manda uma notificação push às :00 e às :30 para cada aparelho
+que ativou os avisos. Com o app fechado, toca o som padrão de notificação do
+aparelho; o alarme forte só toca com o app aberto. No iPhone, o push só
+funciona com o app instalado pela Tela de Início.
+
+- Servidor: `https://aviso-meia-hora.aviso-meia-hora-servidor.workers.dev`
+- Publicar mudanças no servidor: `npx wrangler deploy`, dentro de `servidor/`.
+- A chave privada VAPID fica só na Cloudflare (segredo `VAPID_PRIVADA`) e numa
+  cópia fora do repositório, em `aviso-meia-hora-privado/`.
+
 ## Atualizações
 
 O app confere sozinho se há versão nova sempre que é aberto ou volta para a

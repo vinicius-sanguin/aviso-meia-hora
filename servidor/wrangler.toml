@@ -8,7 +8,7 @@ crons = ["0,30 * * * *"]
 
 [[kv_namespaces]]
 binding = "INSCRICOES"
-id = "PREENCHER_DEPOIS_DE_CRIAR"
+id = "02c2c71302914957b0838a4432d623de"
 
 [vars]
 VAPID_PUBLICA = "BBcuGwahWnrkvIOOaiboth1nJ7D05UGu-f-hipvidA8Ul2Je7B_CvmosLypZfDF7dwaRsz-f3Rcpr6P9B5MqH24"
