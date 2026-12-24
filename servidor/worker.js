@@ -149,6 +149,9 @@ export default {
     },
 
     async scheduled(evento, env, contexto) {
-        contexto.waitUntil(avisarTodos(env, evento.scheduledTime));
+        contexto.waitUntil(
+            avisarTodos(env, evento.scheduledTime)
+                .then((resultados) => console.log('avisos enviados', JSON.stringify(resultados))),
+        );
     },
 };

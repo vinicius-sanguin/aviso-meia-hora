@@ -3,6 +3,10 @@ main = "worker.js"
 compatibility_date = "2026-12-01"
 
 # Às :00 e às :30 (o minuto é o mesmo em UTC e no horário de Brasília).
+# Guarda os registros para conferir os envios no painel.
+[observability]
+enabled = true
+
 [triggers]
 crons = ["0,30 * * * *"]
 
