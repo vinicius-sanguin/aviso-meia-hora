@@ -6,7 +6,7 @@
 const SERVIDOR_PUSH = 'https://aviso-meia-hora.aviso-meia-hora-servidor.workers.dev';
 const CHAVE_PUBLICA_PUSH = 'BBcuGwahWnrkvIOOaiboth1nJ7D05UGu-f-hipvidA8Ul2Je7B_CvmosLypZfDF7dwaRsz-f3Rcpr6P9B5MqH24';
 
-const VERSAO = 'aviso-meia-hora-v5';
+const VERSAO = 'aviso-meia-hora-v6';
 const ARQUIVOS = [
     './',
     './index.html',

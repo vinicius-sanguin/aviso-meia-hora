@@ -286,8 +286,17 @@ async function iniciar() {
     verificarAtualizacao();
 
     // Retoma sozinho se os avisos estavam ligados na última visita.
+    // Nada aqui expira: os avisos só desligam pelo botão. Se o aparelho
+    // retirou a permissão de notificação, a página avisa em vez de calar.
     const permitido = !('Notification' in window) || Notification.permission === 'granted';
-    if (localStorage.getItem(CHAVE_ATIVO) === '1' && permitido) {
+    const estavaLigado = localStorage.getItem(CHAVE_ATIVO) === '1';
+    if (estavaLigado && !permitido) {
+        mostrarEstado(
+            'Os avisos estavam ligados, mas o aparelho retirou a permissão de notificação. '
+            + 'Toque em Ativar avisos para ligar de novo.',
+        );
+    }
+    if (estavaLigado && permitido) {
         ativo = true;
         trabalhador.postMessage('iniciar');
         ligarPush();

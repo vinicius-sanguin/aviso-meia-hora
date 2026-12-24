@@ -4,7 +4,7 @@
 // sempre que é aberta ou volta para a frente.
 
 // Ao publicar uma mudança, aumente este número, o de versao.json e o do sw.js.
-export const VERSAO = '5';
+export const VERSAO = '6';
 
 export async function versaoPublicada() {
     const resposta = await fetch(`versao.json?t=${Date.now()}`, { cache: 'no-store' });
