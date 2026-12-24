@@ -1,9 +1,12 @@
 // Service worker: guarda a página para abrir sem internet e
 // traz a janela para a frente quando a notificação é tocada.
 
-importScripts('config-push.js');
+// Repetidos aqui, sem importar config-push.js, porque o Safari pode recusar importar
+// scripts quando reabre o service worker para entregar um push.
+const SERVIDOR_PUSH = 'https://aviso-meia-hora.aviso-meia-hora-servidor.workers.dev';
+const CHAVE_PUBLICA_PUSH = 'BBcuGwahWnrkvIOOaiboth1nJ7D05UGu-f-hipvidA8Ul2Je7B_CvmosLypZfDF7dwaRsz-f3Rcpr6P9B5MqH24';
 
-const VERSAO = 'aviso-meia-hora-v4';
+const VERSAO = 'aviso-meia-hora-v5';
 const ARQUIVOS = [
     './',
     './index.html',
@@ -74,9 +77,12 @@ self.addEventListener('push', (evento) => {
     const meiaHora = 30 * 60 * 1000;
     const marco = dados.marco ?? Math.round(Date.now() / meiaHora) * meiaHora;
     const data = new Date(marco);
-    const texto = `${String(data.getHours()).padStart(2, '0')}:${String(data.getMinutes()).padStart(2, '0')}`;
+    let texto = `${String(data.getHours()).padStart(2, '0')}:${String(data.getMinutes()).padStart(2, '0')}`;
     let corpo = data.getMinutes() === 0 ? 'Hora cheia' : 'Meia hora';
-    if (dados.teste) {
+    if (dados.notification?.title) {
+        texto = dados.notification.title;
+        corpo = dados.notification.body ?? corpo;
+    } else if (dados.teste) {
         corpo = 'Teste do aviso com o app fechado';
     }
     evento.waitUntil(self.registration.showNotification(texto, {
@@ -93,15 +99,11 @@ self.addEventListener('push', (evento) => {
 
 // O navegador trocou a inscrição: avisa o servidor da nova.
 self.addEventListener('pushsubscriptionchange', (evento) => {
-    const config = self.CONFIG_PUSH ?? {};
-    if (!config.servidor) {
-        return;
-    }
-    const base64 = config.chavePublica.replace(/-/g, '+').replace(/_/g, '/');
+    const base64 = CHAVE_PUBLICA_PUSH.replace(/-/g, '+').replace(/_/g, '/');
     const chave = Uint8Array.from(atob(base64 + '='.repeat((4 - (base64.length % 4)) % 4)), (c) => c.charCodeAt(0));
     evento.waitUntil(
         self.registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: chave })
-            .then((inscricao) => fetch(`${config.servidor}/inscrever`, {
+            .then((inscricao) => fetch(`${SERVIDOR_PUSH}/inscrever`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify(inscricao.toJSON()),

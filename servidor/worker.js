@@ -11,6 +11,39 @@ const ORIGENS_PERMITIDAS = [
 const CHAVE_KV = 'inscricoes';
 const LIMITE_DE_INSCRICOES = 20;
 const MEIA_HORA_MS = 30 * 60 * 1000;
+const ENDERECO_DO_APP = 'https://vinicius-sanguin.github.io/aviso-meia-hora/';
+const FUSO = 'America/Sao_Paulo';
+
+// Mensagem no formato de push declarativo da Apple (iOS 18.4 ou mais novo):
+// o próprio iPhone monta e mostra a notificação, sem depender do service
+// worker. Os outros navegadores entregam o mesmo JSON ao service worker.
+export function mensagemDoAviso(marco, teste = false) {
+    const partes = new Intl.DateTimeFormat('pt-BR', {
+        timeZone: FUSO,
+        hour: '2-digit',
+        minute: '2-digit',
+        hourCycle: 'h23',
+    }).formatToParts(new Date(marco));
+    const hora = partes.find((parte) => parte.type === 'hour').value;
+    const minuto = partes.find((parte) => parte.type === 'minute').value;
+    let corpo = minuto === '00' ? 'Hora cheia' : 'Meia hora';
+    if (teste) {
+        corpo = 'Teste do aviso com o app fechado';
+    }
+    return JSON.stringify({
+        web_push: 8030,
+        notification: {
+            title: `${hora}:${minuto}`,
+            body: corpo,
+            navigate: ENDERECO_DO_APP,
+            lang: 'pt-BR',
+            silent: false,
+        },
+        mutable: false,
+        marco,
+        teste,
+    });
+}
 
 function cabecalhosCors(origem) {
     if (!ORIGENS_PERMITIDAS.includes(origem)) {
@@ -76,7 +109,7 @@ async function cancelar(env, endpoint) {
 // Manda o aviso do marco para todos e esquece quem não existe mais.
 export async function avisarTodos(env, instante) {
     const marco = Math.round(instante / MEIA_HORA_MS) * MEIA_HORA_MS;
-    const mensagem = JSON.stringify({ marco });
+    const mensagem = mensagemDoAviso(marco);
     const vapid = dadosVapid(env);
     const inscricoes = await lerInscricoes(env);
     const resultados = await Promise.all(inscricoes.map(async (inscricao) => {
@@ -140,7 +173,7 @@ export default {
             if (!inscricao) {
                 return responder({ erro: 'aparelho não inscrito' }, 404, origem);
             }
-            const mensagem = JSON.stringify({ marco: Date.now(), teste: true });
+            const mensagem = mensagemDoAviso(Date.now(), true);
             const resposta = await enviarPush(inscricao, mensagem, dadosVapid(env));
             return responder({ ok: resposta.ok, status: resposta.status }, resposta.ok ? 200 : 502, origem);
         }
